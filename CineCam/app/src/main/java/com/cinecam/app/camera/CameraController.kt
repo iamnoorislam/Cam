@@ -41,7 +41,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-enum class Mode { PHOTO, PRO, VIDEO }
+enum class Mode { PORTRAIT, PHOTO, PRO, VIDEO }
 enum class FlashMode(val label: String) { OFF("FLASH OFF"), AUTO("FLASH AUTO"), ON("FLASH ON"), TORCH("TORCH") }
 
 /**
@@ -88,6 +88,10 @@ class CameraController(private val context: Context, private val listener: Liste
     @Volatile var manualFocus: Float? = null
     @Volatile var evIndex = 0
     @Volatile var awbMode = CaptureRequest.CONTROL_AWB_MODE_AUTO
+
+    // Portrait
+    @Volatile var bokehStyle = BokehStyle.CREAMY
+    @Volatile var bokehStrength = 0.6f
 
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
@@ -192,8 +196,12 @@ class CameraController(private val context: Context, private val listener: Liste
             spec = vc.label; note = vc.note
         } else {
             val t = photoTarget!!
-            spec = t.size.mpLabel() + if (settings.raw && inf.supportsRaw && !forceNoRaw) " +RAW" else ""
-            note = t.note
+            if (mode == Mode.PORTRAIT) {
+                spec = "PORTRAIT " + t.defaultSize.mpLabel(); note = null
+            } else {
+                spec = t.size.mpLabel() + if (settings.raw && inf.supportsRaw && !forceNoRaw) " +RAW" else ""
+                note = t.note
+            }
         }
         ui { listener.onCameraOpened(inf, spec, note) }
     }
@@ -248,7 +256,7 @@ class CameraController(private val context: Context, private val listener: Liste
             outputs += OutputConfiguration(s)
         } else {
             val t = photoTarget!!
-            maxResActive = t.maxRes && !forceNoMaxRes && abs(zoom - 1f) < 0.02f
+            maxResActive = t.maxRes && !forceNoMaxRes && abs(zoom - 1f) < 0.02f && mode != Mode.PORTRAIT
             val jSize = if (maxResActive) t.size else t.defaultSize
             val jr = ImageReader.newInstance(jSize.width, jSize.height, ImageFormat.JPEG, 2)
             jr.setOnImageAvailableListener({ onJpeg(it) }, handler)
@@ -256,7 +264,7 @@ class CameraController(private val context: Context, private val listener: Liste
             outputs += OutputConfiguration(jr.surface).apply {
                 if (maxResActive) addSensorPixelModeUsed(CameraMetadata.SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION)
             }
-            if (settings.raw && !forceNoRaw) {
+            if (settings.raw && !forceNoRaw && mode != Mode.PORTRAIT) {
                 val rSize = if (maxResActive) inf.maxResRawSize ?: inf.rawSize else inf.rawSize
                 if (rSize != null) {
                     val rr = ImageReader.newInstance(rSize.width, rSize.height, ImageFormat.RAW_SENSOR, 2)
@@ -335,7 +343,7 @@ class CameraController(private val context: Context, private val listener: Liste
                 else -> CameraMetadata.CONTROL_AE_MODE_ON
             } else CameraMetadata.CONTROL_AE_MODE_ON
             b.set(CaptureRequest.CONTROL_AE_MODE, ae)
-            b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, evIndex)
+            b.set(CaptureRequest.CONTROL_AE_EXPOSURE_COMPENSATION, (evIndex + evBiasSteps(inf)).coerceIn(inf.evRange.lower, inf.evRange.upper))
         }
         if (inf.hasFlash && flash == FlashMode.TORCH) {
             if (!manualExp) b.set(CaptureRequest.CONTROL_AE_MODE, CameraMetadata.CONTROL_AE_MODE_ON)
@@ -368,14 +376,23 @@ class CameraController(private val context: Context, private val listener: Liste
         if (awbMode in inf.awbModes) b.set(CaptureRequest.CONTROL_AWB_MODE, awbMode)
 
         // ---- processing: this is where we take over from the manufacturer's defaults
-        val nr = when (settings.noiseReduction) {
+        // Video doesn't get the phone's heavy still-photo processing, so ask the ISP for its best
+        // real-time noise reduction and sharpening (high quality at up to 30 fps, fast above that).
+        val videoHq = mode == Mode.VIDEO && (videoConfig?.fps ?: 30) <= 30
+        val nr = if (mode == Mode.VIDEO) {
+            if (videoHq) pick(inf.nrModes, CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY, CameraMetadata.NOISE_REDUCTION_MODE_FAST)
+            else pick(inf.nrModes, CameraMetadata.NOISE_REDUCTION_MODE_FAST)
+        } else when (settings.noiseReduction) {
             "off" -> pick(inf.nrModes, CameraMetadata.NOISE_REDUCTION_MODE_OFF, CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL)
             "fast" -> pick(inf.nrModes, CameraMetadata.NOISE_REDUCTION_MODE_FAST)
             "hq" -> pick(inf.nrModes, CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY, CameraMetadata.NOISE_REDUCTION_MODE_FAST)
             else -> pick(inf.nrModes, CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL, CameraMetadata.NOISE_REDUCTION_MODE_FAST)
         }
         nr?.let { b.set(CaptureRequest.NOISE_REDUCTION_MODE, it) }
-        val edge = when (settings.sharpening) {
+        val edge = if (mode == Mode.VIDEO) {
+            if (videoHq) pick(inf.edgeModes, CameraMetadata.EDGE_MODE_HIGH_QUALITY, CameraMetadata.EDGE_MODE_FAST)
+            else pick(inf.edgeModes, CameraMetadata.EDGE_MODE_FAST)
+        } else when (settings.sharpening) {
             "off" -> pick(inf.edgeModes, CameraMetadata.EDGE_MODE_OFF, CameraMetadata.EDGE_MODE_FAST)
             "hq" -> pick(inf.edgeModes, CameraMetadata.EDGE_MODE_HIGH_QUALITY, CameraMetadata.EDGE_MODE_FAST)
             else -> pick(inf.edgeModes, CameraMetadata.EDGE_MODE_FAST, CameraMetadata.EDGE_MODE_HIGH_QUALITY)
@@ -405,6 +422,12 @@ class CameraController(private val context: Context, private val listener: Liste
         b.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
             if (wantEis) CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_ON
             else CameraMetadata.CONTROL_VIDEO_STABILIZATION_MODE_OFF)
+    }
+
+    /** The look's highlight-headroom bias, converted to the camera's EV steps. */
+    private fun evBiasSteps(inf: CameraInfo): Int {
+        if (inf.evStep <= 0f) return 0
+        return Math.round(LookCurves.evBiasStops(settings.look) / inf.evStep).toInt()
     }
 
     // ------------------------------------------------------------------ preview results / 3A
@@ -586,8 +609,24 @@ class CameraController(private val context: Context, private val listener: Liste
             ByteArray(buf.remaining()).also { buf.get(it) }
         } finally { img.close() }
         val name = stillName.ifEmpty { MediaSaver.baseName("IMG") }
+        val portrait = mode == Mode.PORTRAIT
+        val style = bokehStyle
+        val strength = bokehStrength
+        val quality = settings.jpegQuality.coerceIn(1, 100)
         io.execute {
-            val uri = MediaSaver.saveJpeg(context, name, bytes)
+            var out = bytes
+            if (portrait) {
+                ui { listener.onMessage("Processing portrait…") }
+                val res = runCatching { PortraitProcessor.process(bytes, style, strength, quality) }
+                    .onFailure { Log.e(TAG, "portrait failed", it) }
+                    .getOrNull()
+                when {
+                    res == null -> ui { listener.onMessage("Portrait effect failed - saved a normal photo") }
+                    !res.personFound -> ui { listener.onMessage("No person found - saved a normal photo") }
+                    else -> out = res.jpeg
+                }
+            }
+            val uri = MediaSaver.saveJpeg(context, if (portrait) name.replace("IMG", "PORTRAIT") else name, out)
             ui { if (uri != null) listener.onPhotoSaved(uri) else listener.onMessage("Couldn't save photo") }
         }
     }
@@ -698,9 +737,10 @@ class CameraController(private val context: Context, private val listener: Liste
 
     fun setMode(m: Mode) = post {
         if (isRecording || m == mode) return@post
-        val sessionChange = (m == Mode.VIDEO) != (mode == Mode.VIDEO)
+        val sessionChange = (m == Mode.VIDEO) != (mode == Mode.VIDEO) ||
+            (m == Mode.PORTRAIT) != (mode == Mode.PORTRAIT)
         mode = m
-        if (m == Mode.PHOTO) clearManual()
+        if (m == Mode.PHOTO || m == Mode.PORTRAIT) clearManual()
         if (m == Mode.VIDEO && flash != FlashMode.TORCH) flash = FlashMode.OFF
         announce()
         if (sessionChange) createSession() else startPreview()
@@ -720,7 +760,7 @@ class CameraController(private val context: Context, private val listener: Liste
         zoom = z.coerceIn(inf.zoomRange.lower, inf.zoomRange.upper)
         if (abs(zoom - 1f) < 0.02f) zoom = 1f
         val t = photoTarget
-        val wantMax = mode != Mode.VIDEO && t != null && t.maxRes && !forceNoMaxRes && zoom == 1f
+        val wantMax = mode != Mode.VIDEO && mode != Mode.PORTRAIT && t != null && t.maxRes && !forceNoMaxRes && zoom == 1f
         if (mode != Mode.VIDEO && wantMax != maxResActive && final) {
             createSession()
             val s = if (wantMax) t!!.size else t!!.defaultSize

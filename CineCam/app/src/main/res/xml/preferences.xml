@@ -13,7 +13,7 @@
     </PreferenceCategory>
 
     <PreferenceCategory app:title="Image processing (applies to photo and video)">
-        <ListPreference app:key="look" app:title="Look" app:defaultValue="cinematic"
+        <ListPreference app:key="look" app:title="Look" app:defaultValue="vivid"
             app:entries="@array/look_entries" app:entryValues="@array/look_values"
             app:useSimpleSummaryProvider="true" />
         <ListPreference app:key="sharpening" app:title="Sharpening" app:defaultValue="fast"

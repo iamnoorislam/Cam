@@ -39,6 +39,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.preference.PreferenceManager
+import com.cinecam.app.camera.BokehStyle
 import com.cinecam.app.camera.CamSettings
 import com.cinecam.app.camera.CameraController
 import com.cinecam.app.camera.CameraInfo
@@ -76,6 +77,10 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
     private lateinit var proPanel: LinearLayout
     private lateinit var proSeek: SeekBar
     private lateinit var proLabel: TextView
+    private lateinit var portraitPanel: LinearLayout
+    private lateinit var bokehRow: LinearLayout
+    private lateinit var bokehSeek: SeekBar
+    private lateinit var bokehLabel: TextView
     private lateinit var chips: Map<Pro, TextView>
     private lateinit var lensRow: LinearLayout
     private lateinit var modeViews: Map<Mode, TextView>
@@ -153,6 +158,9 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
             load(MediaActionSound.SHUTTER_CLICK)
         } else null
         btnLook.text = controller.settings.look.label
+        controller.bokehStyle = BokehStyle.from(prefs.getString("bokeh_style", BokehStyle.CREAMY.key))
+        controller.bokehStrength = prefs.getInt("bokeh_strength", 60) / 100f
+        refreshBokeh()
         btnRaw.isSelected = controller.settings.raw
         updateRawButton()
         orientationListener.enable()
@@ -199,6 +207,10 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
         proPanel = findViewById(R.id.proPanel)
         proSeek = findViewById(R.id.proSeek)
         proLabel = findViewById(R.id.proLabel)
+        portraitPanel = findViewById(R.id.portraitPanel)
+        bokehRow = findViewById(R.id.bokehRow)
+        bokehSeek = findViewById(R.id.bokehSeek)
+        bokehLabel = findViewById(R.id.bokehLabel)
         lensRow = findViewById(R.id.lensRow)
         shutter = findViewById(R.id.shutter)
         thumb = findViewById(R.id.thumb)
@@ -210,6 +222,7 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
             Pro.EV to findViewById(R.id.chipEv),
         )
         modeViews = mapOf(
+            Mode.PORTRAIT to findViewById(R.id.modePortrait),
             Mode.PHOTO to findViewById(R.id.modePhoto),
             Mode.PRO to findViewById(R.id.modePro),
             Mode.VIDEO to findViewById(R.id.modeVideo),
@@ -252,6 +265,7 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
             controller.setLook(next)
             btnLook.text = next.label
             toast(when (next) {
+                Look.VIVID -> "Vivid: bright and punchy, highlights protected"
                 Look.NATURAL -> "Natural: true-to-life tones"
                 Look.CINEMATIC -> "Cinematic: soft roll-off, film-like"
                 Look.FLAT -> "Flat: log-style, for grading"
@@ -265,6 +279,7 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
             updateRawButton(on)
         }
         thumb.setOnClickListener { openLast() }
+        setupBokeh()
 
         modeViews.forEach { (m, v) -> v.setOnClickListener { selectMode(m) } }
         selectMode(Mode.PHOTO, force = true)
@@ -281,6 +296,60 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
             override fun onStartTrackingTouch(sb: SeekBar) {}
             override fun onStopTrackingTouch(sb: SeekBar) {}
         })
+    }
+
+    // ------------------------------------------------------------------ portrait / bokeh
+
+    private fun setupBokeh() {
+        bokehRow.removeAllViews()
+        for (style in BokehStyle.entries) {
+            val tv = TextView(this, null, 0, R.style.CamChip).apply {
+                text = style.label
+                tag = style
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    controller.bokehStyle = style
+                    prefs.edit().putString("bokeh_style", style.key).apply()
+                    refreshBokeh()
+                    toast(style.hint)
+                }
+            }
+            bokehRow.addView(tv)
+        }
+        bokehSeek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar, progress: Int, fromUser: Boolean) {
+                if (!fromUser) return
+                controller.bokehStrength = progress / 100f
+                prefs.edit().putInt("bokeh_strength", progress).apply()
+                refreshBokehLabel()
+            }
+            override fun onStartTrackingTouch(sb: SeekBar) {}
+            override fun onStopTrackingTouch(sb: SeekBar) {}
+        })
+    }
+
+    private fun refreshBokeh() {
+        val cur = controller.bokehStyle
+        for (i in 0 until bokehRow.childCount) {
+            val tv = bokehRow.getChildAt(i) as TextView
+            val sel = tv.tag == cur
+            tv.isSelected = sel
+            tv.setTextColor(if (sel) getColor(R.color.accent) else 0xE6FFFFFF.toInt())
+        }
+        bokehSeek.progress = (controller.bokehStrength * 100).roundToInt()
+        refreshBokehLabel()
+    }
+
+    private fun refreshBokehLabel() {
+        val k = controller.bokehStrength
+        bokehLabel.text = when (controller.bokehStyle) {
+            BokehStyle.COLOR_POINT -> "B&W ${(k * 100).roundToInt()}%"
+            BokehStyle.STUDIO -> "DARK ${(k * 100).roundToInt()}%"
+            // f/8 at the left end of the slider, f/1.0 at the right
+            else -> String.format(Locale.US, "f/%.1f", 8.0 * Math.pow(1.0 / 8.0, k.toDouble()))
+        }
     }
 
     private fun updateRawButton(on: Boolean = controller.settings.raw) {
@@ -321,10 +390,12 @@ class MainActivity : AppCompatActivity(), CameraController.Listener {
         if (!force && m == controller.mode) return
         modeViews.forEach { (k, v) -> v.setTextColor(if (k == m) getColor(R.color.accent) else 0xB3FFFFFF.toInt()) }
         controller.setMode(m)
-        proPanel.visibility = if (m == Mode.PHOTO) View.GONE else View.VISIBLE
+        proPanel.visibility = if (m == Mode.PRO || m == Mode.VIDEO) View.VISIBLE else View.GONE
+        portraitPanel.visibility = if (m == Mode.PORTRAIT) View.VISIBLE else View.GONE
+        if (m == Mode.PORTRAIT && !force) toast("Portrait: works on people. The blur is added after you take the shot")
         shutter.setBackgroundResource(if (m == Mode.VIDEO) R.drawable.shutter_video else R.drawable.shutter_photo)
         btnTimer.visibility = if (m == Mode.VIDEO) View.GONE else View.VISIBLE
-        btnRaw.visibility = if (m == Mode.VIDEO) View.GONE else View.VISIBLE
+        btnRaw.visibility = if (m == Mode.VIDEO || m == Mode.PORTRAIT) View.GONE else View.VISIBLE
         if (m == Mode.VIDEO && controller.flash != FlashMode.TORCH) btnFlash.text = FlashMode.OFF.label
         main.post { refreshChips(); selectPro(proParam) }
     }

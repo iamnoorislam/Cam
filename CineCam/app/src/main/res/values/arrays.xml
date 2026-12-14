@@ -9,11 +9,12 @@
     <string-array name="jpeg_q_values"><item>100</item><item>97</item><item>92</item></string-array>
 
     <string-array name="look_entries">
+        <item>Vivid - bright and punchy, highlights protected</item>
         <item>Natural - true-to-life, gentle contrast</item>
         <item>Cinematic - soft highlight roll-off, film-like tone</item>
         <item>Flat - log-style, for colour grading</item>
     </string-array>
-    <string-array name="look_values"><item>natural</item><item>cinematic</item><item>flat</item></string-array>
+    <string-array name="look_values"><item>vivid</item><item>natural</item><item>cinematic</item><item>flat</item></string-array>
 
     <string-array name="sharp_entries">
         <item>Off - softest, no halos</item>

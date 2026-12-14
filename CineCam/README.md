@@ -13,17 +13,25 @@ gentle contrast, soft highlight roll-off, real texture, no waxy smoothing, no ov
 - Tap to focus and meter, pinch zoom, lens buttons (0.6× / 1× / 3× / 6× … based on what the phone exposes)
 - Flash off / auto / on / torch, 3 s and 10 s self-timer, volume-key shutter
 
+**Portrait** (people): on-device person detection (ML Kit, works offline), then a background effect
+added after the shot. Styles: Smooth, Creamy (lens-like, round highlight bokeh), Bubble, Spin, Zoom,
+Color point (background black & white) and Studio (dark backdrop). The slider sets the blur strength (f/8 to f/1.0).
+
 **Pro mode** (also available in Video): manual ISO, shutter speed (1/8000 to 30 s), manual focus,
 white-balance presets (2800 K to 7500 K), exposure compensation, and an "ALL AUTO" reset.
 
 **Video**
 - Asks for 8K 30 fps by default and falls back automatically to the best mode the phone actually offers
 - 24 / 25 / 30 / 60 fps, HEVC or H.264, bitrate up to 200 Mbps, 48 kHz stereo AAC audio
+- Uses the phone's high-quality real-time noise reduction and sharpening (at up to 30 fps)
 - Stabilisation: OIS only (full frame, the default) or OIS + EIS
 
-**Looks** (tap the look name in the top bar to switch, applied live to the preview, photos and video)
+**Looks** (tap the look name in the top bar to switch, applied live to the preview, photos and video).
+All looks except Flat expose about 1/3 stop darker to protect highlights, then brighten shadows and mid-tones
+with a filmic shoulder, so pictures are brighter without blown skies.
+- **Vivid** (default): bright, punchy contrast
 - **Natural**: true-to-life tones, very gentle contrast
-- **Cinematic** (default): soft film-like toe and shoulder, slightly lifted blacks, faint warm-highlight / cool-shadow split
+- **Cinematic**: soft film-like toe and shoulder, slightly lifted blacks, faint warm-highlight / cool-shadow split
 - **Flat**: log-style curve for colour grading
 
 **Processing controls** (Settings): sharpening Off / Balanced / High, noise reduction Minimal / Light / Strong / Off.

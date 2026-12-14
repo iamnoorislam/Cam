@@ -25,7 +25,7 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="TIMER OFF" />
         <TextView android:id="@+id/btnLook" style="@style/CamText"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="@color/accent" android:text="CINEMATIC" />
+            android:textColor="@color/accent" android:text="VIVID" />
         <TextView android:id="@+id/btnRaw" style="@style/CamText"
             android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="RAW" />
 
@@ -111,6 +111,50 @@
                 android:shadowColor="#000000" android:shadowRadius="4" />
 
             <LinearLayout
+                android:id="@+id/portraitPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/panel"
+                android:orientation="vertical"
+                android:paddingTop="6dp"
+                android:paddingBottom="4dp"
+                android:visibility="gone">
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none">
+                    <LinearLayout
+                        android:id="@+id/bokehRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="8dp" android:paddingEnd="8dp" />
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp" android:paddingEnd="12dp">
+                    <TextView
+                        android:id="@+id/bokehLabel"
+                        android:layout_width="96dp"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/accent"
+                        android:textSize="13sp"
+                        android:fontFamily="monospace" />
+                    <SeekBar
+                        android:id="@+id/bokehSeek"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1"
+                        android:max="100" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/proPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -183,6 +227,7 @@
         app:layout_constraintBottom_toTopOf="@id/bottomBar"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
+        <TextView android:id="@+id/modePortrait" style="@style/ModeText" android:layout_width="wrap_content" android:layout_height="match_parent" android:text="PORTRAIT" />
         <TextView android:id="@+id/modePhoto" style="@style/ModeText" android:layout_width="wrap_content" android:layout_height="match_parent" android:text="PHOTO" />
         <TextView android:id="@+id/modePro" style="@style/ModeText" android:layout_width="wrap_content" android:layout_height="match_parent" android:text="PRO" />
         <TextView android:id="@+id/modeVideo" style="@style/ModeText" android:layout_width="wrap_content" android:layout_height="match_parent" android:text="VIDEO" />
