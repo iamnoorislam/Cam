@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory app:title="Photo">
+        <ListPreference app:key="photo_res" app:title="Photo resolution" app:defaultValue="50"
+            app:entries="@array/photo_res_entries" app:entryValues="@array/photo_res_values"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat app:key="raw" app:title="Also save RAW (DNG)" app:defaultValue="false"
+            app:summary="Unprocessed sensor data - develop it yourself in Lightroom / Capture One" />
+        <ListPreference app:key="jpeg_quality" app:title="JPEG quality" app:defaultValue="97"
+            app:entries="@array/jpeg_q_entries" app:entryValues="@array/jpeg_q_values"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Image processing (applies to photo and video)">
+        <ListPreference app:key="look" app:title="Look" app:defaultValue="cinematic"
+            app:entries="@array/look_entries" app:entryValues="@array/look_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="sharpening" app:title="Sharpening" app:defaultValue="fast"
+            app:entries="@array/sharp_entries" app:entryValues="@array/sharp_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="noise_reduction" app:title="Noise reduction" app:defaultValue="minimal"
+            app:entries="@array/nr_entries" app:entryValues="@array/nr_values"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Video">
+        <ListPreference app:key="video_res" app:title="Video resolution" app:defaultValue="8k"
+            app:entries="@array/vres_entries" app:entryValues="@array/vres_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="video_fps" app:title="Frame rate" app:defaultValue="30"
+            app:entries="@array/fps_entries" app:entryValues="@array/fps_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="video_bitrate" app:title="Bitrate" app:defaultValue="0"
+            app:entries="@array/bitrate_entries" app:entryValues="@array/bitrate_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="video_codec" app:title="Codec" app:defaultValue="hevc"
+            app:entries="@array/codec_entries" app:entryValues="@array/codec_values"
+            app:useSimpleSummaryProvider="true" />
+        <ListPreference app:key="stabilization" app:title="Stabilisation" app:defaultValue="ois"
+            app:entries="@array/stab_entries" app:entryValues="@array/stab_values"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Interface">
+        <SwitchPreferenceCompat app:key="grid" app:title="Rule-of-thirds grid" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="level" app:title="Horizon level" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="shutter_sound" app:title="Shutter sound" app:defaultValue="true" />
+        <SwitchPreferenceCompat app:key="volume_shutter" app:title="Volume keys take photo / record" app:defaultValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory app:title="Advanced">
+        <ListPreference app:key="camera_override" app:title="Rear camera ID" app:defaultValue=""
+            app:summary="Automatic" />
+        <Preference app:key="device_report" app:title="Camera capability report"
+            app:summary="See exactly what this phone lets third-party apps use (50MP, 8K, RAW...)" />
+    </PreferenceCategory>
+</PreferenceScreen>

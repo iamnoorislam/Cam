@@ -1,0 +1,7 @@
+<resources>
+    <color name="accent">#FFC247</color>
+    <color name="rec">#FF3B30</color>
+    <color name="panel">#99000000</color>
+    <color name="chip_text">#E6FFFFFF</color>
+    <color name="launcher_bg">#101010</color>
+</resources>

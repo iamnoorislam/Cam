@@ -1,0 +1,47 @@
+<resources>
+    <string-array name="photo_res_entries">
+        <item>50 MP (full resolution)</item>
+        <item>12.5 MP (pixel-binned, cleaner in low light)</item>
+    </string-array>
+    <string-array name="photo_res_values"><item>50</item><item>12</item></string-array>
+
+    <string-array name="jpeg_q_entries"><item>100 (maximum)</item><item>97 (recommended)</item><item>92</item></string-array>
+    <string-array name="jpeg_q_values"><item>100</item><item>97</item><item>92</item></string-array>
+
+    <string-array name="look_entries">
+        <item>Natural - true-to-life, gentle contrast</item>
+        <item>Cinematic - soft highlight roll-off, film-like tone</item>
+        <item>Flat - log-style, for colour grading</item>
+    </string-array>
+    <string-array name="look_values"><item>natural</item><item>cinematic</item><item>flat</item></string-array>
+
+    <string-array name="sharp_entries">
+        <item>Off - softest, no halos</item>
+        <item>Balanced (recommended)</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="sharp_values"><item>off</item><item>fast</item><item>hq</item></string-array>
+
+    <string-array name="nr_entries">
+        <item>Minimal - keeps fine texture and grain</item>
+        <item>Light</item>
+        <item>Strong - smoother, can look waxy</item>
+        <item>Off</item>
+    </string-array>
+    <string-array name="nr_values"><item>minimal</item><item>fast</item><item>hq</item><item>off</item></string-array>
+
+    <string-array name="vres_entries"><item>8K (7680×4320)</item><item>4K (3840×2160)</item><item>1080p</item></string-array>
+    <string-array name="vres_values"><item>8k</item><item>4k</item><item>1080p</item></string-array>
+
+    <string-array name="fps_entries"><item>24 fps (cinema)</item><item>25 fps</item><item>30 fps</item><item>60 fps</item></string-array>
+    <string-array name="fps_values"><item>24</item><item>25</item><item>30</item><item>60</item></string-array>
+
+    <string-array name="bitrate_entries"><item>Auto (high)</item><item>200 Mbps</item><item>120 Mbps</item><item>80 Mbps</item><item>40 Mbps</item></string-array>
+    <string-array name="bitrate_values"><item>0</item><item>200</item><item>120</item><item>80</item><item>40</item></string-array>
+
+    <string-array name="codec_entries"><item>HEVC / H.265 (smaller files)</item><item>H.264 (most compatible)</item></string-array>
+    <string-array name="codec_values"><item>hevc</item><item>h264</item></string-array>
+
+    <string-array name="stab_entries"><item>Optical (OIS) only - full frame</item><item>OIS + electronic (EIS) - smoother, slight crop</item><item>Off</item></string-array>
+    <string-array name="stab_values"><item>ois</item><item>ois_eis</item><item>off</item></string-array>
+</resources>
